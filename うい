@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dark Nebula</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            background: #000;
+            color: #fff;
+            font-family: 'Segoe UI', sans-serif;
+            overflow-x: hidden;
+        }
+        canvas { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: -1; }
+        header {
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            padding: 0 20px;
+        }
+        h1 {
+            font-size: 4rem;
+            margin-bottom: 1rem;
+            background: linear-gradient(90deg, #6e00ff, #00ffff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        p.subtitle { font-size: 1.5rem; opacity: 0.8; }
+        section {
+            padding: 100px 20px;
+            max-width: 800px;
+            margin: 0 auto;
+            opacity: 0;
+            transform: translateY(50px);
+            transition: opacity 1s, transform 1s;
+        }
+        section.visible { opacity: 1; transform: translateY(0); }
+        h2 { font-size: 2.5rem; margin-bottom: 2rem; text-align: center; }
+        .contact-btn {
+            margin-top: 3rem;
+            padding: 15px 40px;
+            font-size: 1.2rem;
+            background: transparent;
+            border: 2px solid #00ffff;
+            color: #00ffff;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .contact-btn:hover {
+            background: #00ffff;
+            color: #000;
+        }
+        footer {
+            text-align: center;
+            padding: 50px;
+            opacity: 0.6;
+            font-size: 0.9rem;
+        }
+    </style>
+</head>
+<body>
+    <canvas id="stars"></canvas>
+
+    <header>
+        <h1>Dark Nebula</h1>
+        <p class="subtitle">HTML + CSS + JavaScript で作られた宇宙</p>
+    </header>
+
+    <section id="about">
+        <h2>About</h2>
+        <p>このページはGrokがあなたの依頼に応じて即興で作成したものです。<br>
+           星空の背景はマウスに反応し、クリックすると爆発エフェクトが発生します。</p>
+    </section>
+
+    <section id="skills">
+        <h2>Skills</h2>
+        <p>・HTML5 Canvas<br>・Vanilla JavaScript<br>・CSS Animation<br>・Intersection Observer</p>
+    </section>
+
+    <section id="contact">
+        <h2>Contact</h2>
+        <p>気に入ったらシェアしてください！</p>
+        <button class="contact-btn" onclick="alert('ありがとう！')">Contact</button>
+    </section>
+
+    <footer>
+        &copy; 2026 Created with Grok
+    </footer>
+
+    <script>
+        const canvas = document.getElementById('stars');
+        const ctx = canvas.getContext('2d');
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+
+        let particles = [];
+        const mouse = { x: null, y: null };
+
+        window.addEventListener('mousemove', e => {
+            mouse.x = e.x;
+            mouse.y = e.y;
+        });
+
+        window.addEventListener('click', e => {
+            for (let i = 0; i < 50; i++) {
+                particles.push({
+                    x: e.x,
+                    y: e.y,
+                    vx: (Math.random() - 0.5) * 8,
+                    vy: (Math.random() - 0.5) * 8,
+                    radius: Math.random() * 3 + 1,
+                    color: `hsl(${Math.random()*60 + 200}, 100%, 70%)`,
+                    life: 30
+                });
+            }
+        });
+
+        class Star {
+            constructor() {
+                this.x = Math.random() * canvas.width;
+                this.y = Math.random() * canvas.height;
+                this.radius = Math.random() * 1.5;
+                this.speed = Math.random() * 0.5 + 0.1;
+            }
+            draw() {
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+                ctx.fillStyle = '#fff';
+                ctx.fill();
+            }
+            update() {
+                if (mouse.x && mouse.y) {
+                    const dx = mouse.x - this.x;
+                    const dy = mouse.y - this.y;
+                    const distance = Math.sqrt(dx*dx + dy*dy);
+                    if (distance < 150) {
+                        this.x -= dx * 0.02;
+                        this.y -= dy * 0.02;
+                    }
+                }
+                this.draw();
+            }
+        }
+
+        let stars = [];
+        for (let i = 0; i < 200; i++) stars.push(new Star());
+
+        function animate() {
+            ctx.fillStyle = 'rgba(0,0,0,0.1)';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            stars.forEach(s => s.update());
+
+            particles = particles.filter(p => p.life > 0);
+            particles.forEach(p => {
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+                ctx.fillStyle = p.color;
+                ctx.fill();
+                p.x += p.vx;
+                p.y += p.vy;
+                p.life--;
+                p.radius *= 0.95;
+            });
+
+            requestAnimationFrame(animate);
+        }
+        animate();
+
+        window.addEventListener('resize', () => {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        });
+
+        // スクロールでフェードイン
+        const sections = document.querySelectorAll('section');
+        const observer = new IntersectionObserver(entries => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('visible');
+                }
+            });
+        }, { threshold: 0.1 });
+
+        sections.forEach(sec => observer.observe(sec));
+    </script>
+</body>
+</html>
